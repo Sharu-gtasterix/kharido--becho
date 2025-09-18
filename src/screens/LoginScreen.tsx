@@ -7,16 +7,19 @@ import {
   StyleSheet,
   Alert,
   Dimensions,
-  Platform,
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../navigation/AuthStack';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../App';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-type LoginScreenNavigationProp = NativeStackNavigationProp<AuthStackParamList, 'Login'>;
+type LoginScreenNavigationProp = NativeStackNavigationProp<
+  AuthStackParamList,
+  'Login'
+>;
 
-const { height, width } = Dimensions.get('window');
+const { height } = Dimensions.get('window');
 
 const LoginScreen = () => {
   const navigation = useNavigation<LoginScreenNavigationProp>();
@@ -24,26 +27,52 @@ const LoginScreen = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (!email || !password) {
       Alert.alert('Error', 'Please fill in all fields');
       return;
     }
 
-    Alert.alert('Success', 'Logged in successfully!', [
-      {
-        text: 'OK',
-        onPress: () => {
-          const userData = {
-            id: '1',
-            name: 'User',
-            email: email,
-            username: email.split('@')[0],
-          };
-          login(userData);
+    try {
+      const response = await fetch('http://192.168.1.33:8087/jwt/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
         },
-      },
-    ]);
+        // ✅ backend expects "username"
+        body: JSON.stringify({ username: email, password }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Login failed');
+      }
+
+      const data = await response.json();
+      console.log('✅ Login Response:', data);
+
+      // ✅ Save accessToken to AsyncStorage
+      if (data.accessToken) {
+        await AsyncStorage.setItem('jwtToken', data.accessToken);
+      }
+
+      // ✅ Prepare minimal user data
+      const userData = {
+        id: String(Date.now()), // since backend doesn’t return user id directly
+        name: 'User',
+        email: email,
+        username: email.split('@')[0],
+        roles: data.roles || [],
+      };
+
+      login(userData);
+
+      Alert.alert('Success', 'Logged in successfully!');
+      navigation.replace('Home'); // navigate to Home after login
+    } catch (error: any) {
+      console.error('❌ Login Error:', error);
+      Alert.alert('Error', error.message || 'Something went wrong');
+    }
   };
 
   return (
@@ -60,7 +89,8 @@ const LoginScreen = () => {
       <View style={styles.card}>
         <Text style={styles.title}>Login</Text>
         <Text style={styles.subtitle}>
-          Lorem ipsum dolor sit amet consectetur. Ipsum massa turpis morbi platea. Vitae habitant duis.
+          Lorem ipsum dolor sit amet consectetur. Ipsum massa turpis morbi
+          platea. Vitae habitant duis.
         </Text>
 
         <Text style={styles.label}>Email address</Text>
@@ -94,7 +124,10 @@ const LoginScreen = () => {
 
         <Text style={styles.footerText}>
           Don't have an account?{' '}
-          <Text style={styles.link} onPress={() => navigation.navigate('Signup')}>
+          <Text
+            style={styles.link}
+            onPress={() => navigation.navigate('Signup')}
+          >
             Sign up
           </Text>
         </Text>
@@ -106,10 +139,7 @@ const LoginScreen = () => {
 export default LoginScreen;
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
+  container: { flex: 1, backgroundColor: '#fff' },
   topBackground: {
     height: height * 0.35,
     backgroundColor: '#3282AA',
@@ -118,11 +148,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 60,
     borderBottomRightRadius: 60,
   },
-  logo: {
-    color: '#fff',
-    fontSize: 22,
-    fontWeight: 'bold',
-  },
+  logo: { color: '#fff', fontSize: 22, fontWeight: 'bold' },
   curvedTransition: {
     position: 'absolute',
     top: height * 0.33,
@@ -143,14 +169,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 20,
     zIndex: 2,
-
-    // iOS shadow
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
-
-    // Android elevation
     elevation: 10,
   },
   title: {
@@ -166,12 +188,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     textAlign: 'center',
   },
-  label: {
-    fontSize: 12,
-    color: '#555',
-    marginBottom: 4,
-    marginTop: 8,
-  },
+  label: { fontSize: 12, color: '#555', marginBottom: 4, marginTop: 8 },
   input: {
     borderWidth: 1,
     borderColor: '#ddd',
@@ -193,16 +210,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
-  buttonText: {
-    color: '#fff',
-    fontWeight: 'bold',
-  },
-  footerText: {
-    fontSize: 12,
-    textAlign: 'center',
-  },
-  link: {
-    color: '#1D6D99',
-    fontWeight: '500',
-  },
+  buttonText: { color: '#fff', fontWeight: 'bold' },
+  footerText: { fontSize: 12, textAlign: 'center' },
+  link: { color: '#1D6D99', fontWeight: '500' },
 });
