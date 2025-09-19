@@ -7,7 +7,7 @@ const PORT = 8087;
 
 export const API_BASE_URL =
   Platform.OS === 'android'
-    ? `http://192.168.1.33:${PORT}` // Android emulator -> host
+    ? `http:// 192.168.1.19:${PORT}` // Android emulator -> host
     : `http://localhost:${PORT}`; // iOS simulator / desktop
 
 const api = axios.create({

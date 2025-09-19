@@ -34,7 +34,7 @@ const LoginScreen = () => {
     }
 
     try {
-      const response = await fetch('http://192.168.1.33:8087/jwt/login', {
+      const response = await fetch('http://192.168.1.19:8087/jwt/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
